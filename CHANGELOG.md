@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/Intervention128/badavis-v2/compare/v0.2.0...v0.2.1) (2026-12-24)
+
+
+### Fixed
+
+* let migrate start with a private CA ([#7](https://github.com/Intervention128/badavis-v2/issues/7)) ([9d6cdd9](https://github.com/Intervention128/badavis-v2/commit/9d6cdd96c31d80761e783e1b585f237541ddbb6b))
+
 ## [0.2.0](https://github.com/Intervention128/badavis-v2/compare/v0.1.0...v0.2.0) (2026-12-24)
 
 
