@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#14b8a6"/>
+    <stop offset="1" stop-color="#0f766e"/>
+  </linearGradient>
+  <rect width="32" height="32" rx="7" fill="url(#background)"/>
+  <!-- A "B" made of a bar chart: the axis and two bars. Even coordinates stay sharp at 16 pixels. -->
+  <rect x="6" y="6" width="4" height="20" rx="1" fill="#fff"/>
+  <path d="M12 6h6a4 4 0 0 1 0 8h-6z" fill="#99f6e4"/>
+  <path d="M12 16h9a5 5 0 0 1 0 10h-9z" fill="#fff"/>
+</svg>

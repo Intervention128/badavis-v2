@@ -4,7 +4,17 @@ export default defineNuxtConfig({
 
   devtools: { enabled: true },
 
-  app: { head: { htmlAttrs: { lang: 'en' } } },
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      // The .ico and .png are rendered from the .svg: for older browsers and for phone home screens.
+      link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32' },
+        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      ],
+    },
+  },
 
   css: ['~/assets/css/main.css'],
 
