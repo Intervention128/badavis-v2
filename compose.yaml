@@ -41,6 +41,8 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    # For EXTRA_CA_CERTS (docker/entrypoint.sh): Coolify passes every variable to all services.
+    tmpfs: [/tmp]
 
   app:
     image: ghcr.io/intervention128/badavis-v2:0.2.0 # x-release-please-version
