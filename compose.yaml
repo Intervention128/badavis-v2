@@ -1,0 +1,80 @@
+# Production. Usage: cp .env.example .env, fill in the secrets, docker compose up -d
+name: badavis
+
+services:
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      # Superuser: only used inside this container, to create badavis_owner on first start.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: badavis
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U postgres -d badavis
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Runs once per start as the database owner (not a superuser), then exits. The app only starts if it succeeded.
+  migrate:
+    # The version is updated by every release (release-please-config.json).
+    image: ghcr.io/intervention128/badavis-v2:0.0.0 # x-release-please-version
+    command: [node, server/db/migrate.ts]
+    restart: "no"
+    environment:
+      # The password is separate: inside a URL, characters like / would break it.
+      DATABASE_OWNER_URL: postgres://badavis_owner@db:5432/badavis
+      PGPASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+    networks: [internal]
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  app:
+    image: ghcr.io/intervention128/badavis-v2:0.0.0 # x-release-please-version
+    restart: unless-stopped
+    environment:
+      # The app connects as the restricted role, never as the owner (ADR-002).
+      NUXT_DATABASE_URL: postgres://badavis_app@db:5432/badavis
+      PGPASSWORD: ${DB_APP_PASSWORD:?}
+      NUXT_APP_SECRET: ${NUXT_APP_SECRET:?}
+      NUXT_OIDC_ISSUER: ${NUXT_OIDC_ISSUER:?}
+      NUXT_OIDC_CLIENT_ID: ${NUXT_OIDC_CLIENT_ID:?}
+      NUXT_OIDC_CLIENT_SECRET: ${NUXT_OIDC_CLIENT_SECRET:?}
+      NUXT_OIDC_REDIRECT_URL: ${NUXT_OIDC_REDIRECT_URL:?}
+    ports:
+      - ${APP_PORT:-3000}:3000
+    # internal: database; default: reaching the identity provider.
+    networks: [internal, default]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:3000/healthz]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  # No route to the outside world: the database is reachable only by migrate and app.
+  internal:
+    internal: true
+
+volumes:
+  db-data:

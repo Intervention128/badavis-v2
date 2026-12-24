@@ -1,0 +1,14 @@
+# Supply-chain rules, see ADR-000 in docs/architecture.md
+# Only install package versions that have been public for at least one day (minutes).
+minimumReleaseAge: 1440
+# Refuse a version whose publishing trust level (e.g. provenance) is lower than an earlier version's.
+trustPolicy: no-downgrade
+# Pin exact versions; Dependabot takes care of updates.
+saveExact: true
+# Fail the install if a dependency wants to run install scripts that are not listed in allowBuilds.
+strictDepBuilds: true
+allowBuilds:
+  # esbuild ships its binary as an optional dependency; the script only double-checks it.
+  esbuild: false
+  # vue-demi's script only switches between Vue 2 and 3; it already defaults to Vue 3.
+  vue-demi: false

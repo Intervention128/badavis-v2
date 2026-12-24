@@ -1,0 +1,40 @@
+# Development: database and a local identity provider. The app itself runs on the host
+# with `pnpm dev` (hot reload). See README.md.
+name: badavis-dev
+
+services:
+  db:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: badavis
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+    ports:
+      - 127.0.0.1:5432:5432
+    volumes:
+      - db-data:/var/lib/postgresql
+      # Same owner setup as production, plus the test database.
+      - ./db/init/01-owner-role.sh:/docker-entrypoint-initdb.d/01-owner-role.sh:ro
+      - ./dev/db/02-test-database.sh:/docker-entrypoint-initdb.d/02-test-database.sh:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U postgres -d badavis
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  dex:
+    image: ghcr.io/dexidp/dex:v2.46.1-alpine
+    command: [dex, serve, /etc/dex/config.yaml]
+    environment:
+      # Without this, Dex hangs when BADAVIS renews a session: https://github.com/dexidp/dex/issues/4209
+      DEX_SESSIONS_ENABLED: 'true'
+    ports:
+      - 127.0.0.1:5556:5556
+    volumes:
+      - ./dev/dex/config.yaml:/etc/dex/config.yaml:ro
+
+volumes:
+  db-data:

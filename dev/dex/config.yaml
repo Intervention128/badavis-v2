@@ -1,0 +1,27 @@
+# Local identity provider for development only (https://dexidp.io).
+# Sign in as dev@badavis.local / password. Never use this in production.
+issuer: http://localhost:5556/dex
+
+storage:
+  type: memory
+
+web:
+  http: 0.0.0.0:5556
+
+oauth2:
+  skipApprovalScreen: true
+
+staticClients:
+  - id: badavis-dev
+    name: BADAVIS (dev)
+    secret: badavis-dev-secret
+    redirectURIs:
+      - http://localhost:3000/auth/callback
+
+enablePasswordDB: true
+staticPasswords:
+  - email: dev@badavis.local
+    # bcrypt of "password"
+    hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+    username: dev
+    userID: 6c1f0b2e-2d8e-4b8a-9a43-0d6f2b1f6a10

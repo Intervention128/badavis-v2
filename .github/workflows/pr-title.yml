@@ -1,0 +1,24 @@
+# PRs are squashed on merge, so the PR title becomes the commit message on main. The version
+# number and the changelog are derived from it (see README.md, "Releases").
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check format
+        env:
+          # The types are also listed in release-please-config.json and README.md.
+          # Passed as a variable: a title inserted into the script could run commands.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ ! "$TITLE" =~ ^(feat|fix|perf|revert|deps|docs|refactor|test|ci|chore)(\([a-z0-9-]+\))?!?:\ .+ ]]; then
+            echo "::error::The title must look like 'feat: add tags' or 'fix: month boundary'. Types: feat, fix, perf, revert, deps, docs, refactor, test, ci, chore."
+            exit 1
+          fi

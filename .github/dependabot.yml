@@ -1,0 +1,45 @@
+# Dependency updates (ADR-000). Versions are pinned; Dependabot proposes every bump as a PR.
+# The prefixes match the PR title format (see README.md, "Releases").
+version: 2
+updates:
+  - package-ecosystem: npm # also covers pnpm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: 'deps'
+    # Same idea as pnpm's minimumReleaseAge: don't propose brand-new releases.
+    cooldown:
+      default-days: 1
+    groups:
+      nuxt:
+        patterns: ['nuxt', '@nuxt/*', 'nuxt-*', 'vue', 'vue-*']
+      drizzle:
+        patterns: ['drizzle-*']
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: 'deps'
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: 'deps'
+    ignore:
+      # Our own image, updated by each release
+      - dependency-name: 'intervention128/badavis-v2'
+      # A new major version cannot read the existing data: it needs a dump and a restore by hand.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: 'ci'

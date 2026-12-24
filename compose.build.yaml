@@ -1,0 +1,9 @@
+# Builds the image from this folder instead of downloading the released one:
+#   docker compose -f compose.yaml -f compose.build.yaml up -d --build
+services:
+  migrate:
+    build: .
+    image: badavis:local
+
+  app:
+    image: badavis:local

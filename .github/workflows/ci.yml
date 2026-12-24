@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned to commit SHAs; Dependabot keeps them current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The same Node version as in the image
+      - id: node
+        run: |
+          version=$(grep -oP '^FROM node:\K[0-9.]+(?=-alpine AS base$)' Dockerfile)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+      - run: cp .env.development.example .env
+      # Same database setup as local development, including the test database.
+      - run: docker compose -f compose.dev.yaml up -d --wait db
+      - run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Starts everything like in production: database, migrations, app.
+      - run: sed 's/CHANGE_ME/only-for-this-check-with-\/-and-32-characters/' .env.example > .env
+      - run: docker compose -f compose.yaml -f compose.build.yaml up --build --detach --wait app
+      - if: failure()
+        run: docker compose logs
