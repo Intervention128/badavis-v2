@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:26.13.1-alpine AS base
+FROM node:26.15.1-alpine AS base
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Node 25+ no longer ships corepack, so pnpm is installed explicitly, in the version of package.json.
@@ -17,7 +17,7 @@ RUN pnpm build
 FROM base AS prod-deps
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts
 
-FROM node:26.13.1-alpine AS runtime
+FROM node:26.15.1-alpine AS runtime
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000
