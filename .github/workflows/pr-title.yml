@@ -9,7 +9,8 @@ on:
 permissions: {}
 
 jobs:
-  check:
+  # Required by the ruleset for main, so the name must differ from the jobs in ci.yml.
+  pr-title:
     runs-on: ubuntu-latest
     steps:
       - name: Check format
