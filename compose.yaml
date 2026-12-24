@@ -26,7 +26,7 @@ services:
   # Runs once per start as the database owner (not a superuser), then exits. The app only starts if it succeeded.
   migrate:
     # The version is updated by every release (release-please-config.json).
-    image: ghcr.io/intervention128/badavis-v2:0.0.0 # x-release-please-version
+    image: ghcr.io/intervention128/badavis-v2:0.1.0 # x-release-please-version
     command: [node, server/db/migrate.ts]
     restart: "no"
     environment:
@@ -43,7 +43,7 @@ services:
     security_opt: [no-new-privileges:true]
 
   app:
-    image: ghcr.io/intervention128/badavis-v2:0.0.0 # x-release-please-version
+    image: ghcr.io/intervention128/badavis-v2:0.1.0 # x-release-please-version
     restart: unless-stopped
     environment:
       # The app connects as the restricted role, never as the owner (ADR-002).
