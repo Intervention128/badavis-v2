@@ -27,7 +27,9 @@ COPY --chown=root:root --from=prod-deps /app/node_modules ./node_modules
 COPY --chown=root:root server/db/migrate.ts ./server/db/migrate.ts
 COPY --chown=root:root server/db/migrations ./server/db/migrations
 COPY --chown=root:root --from=build /app/.output ./.output
+COPY --chown=root:root --chmod=755 docker/entrypoint.sh /usr/local/bin/badavis-entrypoint
 # Files belong to root and are read-only for the unprivileged user running the app.
 USER node
 EXPOSE 3000
+ENTRYPOINT ["badavis-entrypoint"]
 CMD ["node", ".output/server/index.mjs"]
