@@ -67,6 +67,8 @@ Set up once on GitHub:
    BADAVIS uses `offline_access` to ask every five minutes whether the user may still sign in. In
    Authentik, add it to the provider's selected scopes, it is not there by default. Without it,
    nobody can sign in.
+   If the provider's certificate comes from a private CA, put that CA's certificate (PEM text) into
+   `EXTRA_CA_CERTS`; in Coolify, mark the variable as multi-line.
 2. Get the whole folder (the database needs `db/init/` on its first start), configure and start:
 
    ```sh

@@ -54,6 +54,8 @@ services:
       NUXT_OIDC_CLIENT_ID: ${NUXT_OIDC_CLIENT_ID:?}
       NUXT_OIDC_CLIENT_SECRET: ${NUXT_OIDC_CLIENT_SECRET:?}
       NUXT_OIDC_REDIRECT_URL: ${NUXT_OIDC_REDIRECT_URL:?}
+      # Optional, for an identity provider with a private CA (docker/entrypoint.sh).
+      EXTRA_CA_CERTS: ${EXTRA_CA_CERTS:-}
     ports:
       - ${APP_PORT:-3000}:3000
     # internal: database; default: reaching the identity provider.
