@@ -27,8 +27,33 @@ export interface Month {
   hints: string[]
 }
 
+/**
+ * complete: no sign of missing data, by the rules of ADR-003
+ * missing: the balances before and after do not match, so transactions are missing
+ * unclear: not imported for longer, but the balances match
+ * quiet: imported, but without any transaction for longer
+ */
+export type DataPeriodKind = 'complete' | 'missing' | 'unclear' | 'quiet'
+
+/** A stretch of time and what is known about its data. */
+export interface DataPeriod {
+  kind: DataPeriodKind
+  /** Both days included (ISO dates) */
+  from: string
+  to: string
+  /**
+   * Length in days. 0: no day is missing, but the balances on the two days `from` and `to` do not
+   * fit together.
+   */
+  days: number
+  /** Change of the balance that no imported transaction explains */
+  missing: number
+}
+
 export interface GraphData {
   /** Every month from the first to the last import, oldest first */
   months: Month[]
+  /** Complete periods first, then what lies between or, if quiet, within them */
+  periods: DataPeriod[]
   tags: TagLabel[]
 }

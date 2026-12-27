@@ -5,7 +5,7 @@ import type { Tx } from '../db/rls'
 import { listTagLabels, TAG_ORDER } from '../tags/store'
 import { toCents } from '../money'
 import { imports, tags, transactions, transactionTags } from '../db/schema'
-import { addDays, coverage, describeGap, findQuietPeriods, joinPeriods, readDailySums, sumBetween, type CoveredPeriod, type DailySums, type Period } from '../coverage'
+import { addDays, coverage, describePeriods, findGaps, findQuietPeriods, joinPeriods, readDailySums, sumBetween, type CoveredPeriod, type DailySums, type Gap, type Notice, type Period } from '../coverage'
 
 export async function readGraphData(tx: Tx, accountId: string): Promise<GraphData> {
   const importRows = await tx
@@ -14,7 +14,14 @@ export async function readGraphData(tx: Tx, accountId: string): Promise<GraphDat
   const tagLabels = await listTagLabels(tx, accountId)
   const daily = await readDailySums(tx, accountId)
   const groups = await readMonthGroups(tx, accountId)
-  return { months: buildMonths(joinPeriods(coverage(importRows, daily)), daily, groups), tags: tagLabels }
+  const periods = joinPeriods(coverage(importRows, daily))
+  const gaps = findGaps(periods)
+  const quietPeriods = periods.flatMap(p => findQuietPeriods(p.from, p.to, daily.map(d => d.day).filter(day => day >= p.from && day <= p.to)))
+  return {
+    months: buildMonths({ periods, gaps, quietPeriods, daily, groups }),
+    periods: describePeriods(periods, gaps, quietPeriods),
+    tags: tagLabels,
+  }
 }
 
 /** Each transaction counts once, under its topmost tag. */
@@ -40,23 +47,18 @@ async function readMonthGroups(tx: Tx, accountId: string): Promise<Map<string, M
   return result
 }
 
-/** `periods`: what is known without interruption, oldest first. */
-function buildMonths(periods: CoveredPeriod[], daily: DailySums, groups: Map<string, MonthGroup[]>): Month[] {
+interface MonthsInput {
+  /** What is known without interruption, oldest first */
+  periods: CoveredPeriod[]
+  gaps: Gap[]
+  quietPeriods: Notice[]
+  daily: DailySums
+  groups: Map<string, MonthGroup[]>
+}
+
+function buildMonths({ periods, gaps, quietPeriods, daily, groups }: MonthsInput): Month[] {
   const [first, last] = [periods[0], periods.at(-1)]
   if (!first || !last) return []
-
-  // Between two joined periods there always is a gap worth mentioning.
-  const gaps = periods.slice(1).map((right, i) => {
-    const left = periods[i]!
-    // The days in between, or the two days around the border if no day is missing
-    const isDayMissing = addDays(left.to, 1) < right.from
-    return {
-      from: isDayMissing ? addDays(left.to, 1) : left.to,
-      to: isDayMissing ? addDays(right.from, -1) : right.from,
-      ...describeGap(left, right)!,
-    }
-  })
-  const quietPeriods = periods.flatMap(p => findQuietPeriods(p.from, p.to, daily.map(d => d.day).filter(day => day >= p.from && day <= p.to)))
 
   const months: Month[] = []
   for (let month = first.from.slice(0, 7); month <= last.to.slice(0, 7); month = nextMonth(month)) {
