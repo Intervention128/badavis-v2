@@ -19,6 +19,7 @@ const base = `/accounts/${accountId}`
 const views = computed(() => [
   { label: 'Overview', icon: 'i-lucide-chart-column', path: base },
   { label: 'Transactions', icon: 'i-lucide-list', path: `${base}/transactions` },
+  { label: 'Metadata', icon: 'i-lucide-database', path: `${base}/metadata` },
 ].map(({ path, ...view }) => ({ ...view, to: { path, query: route.query }, active: route.path === path })))
 
 /** After an import or a change of tags */
