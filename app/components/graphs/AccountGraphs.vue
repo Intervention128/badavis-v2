@@ -56,33 +56,34 @@ function changeYear(by: -1 | 1) {
     class="space-y-6"
   >
     <UCard>
-      <template #header>
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h2 class="font-medium">
-            Income and spending
-          </h2>
-          <div class="flex items-center gap-1 text-sm">
-            <UButton
-              icon="i-lucide-chevron-left"
-              color="neutral"
-              variant="ghost"
-              aria-label="Previous year"
-              :disabled="!canGoBack"
-              @click="changeYear(-1)"
-            />
-            <span aria-live="polite">{{ formatMonth(visibleMonths[0]!.month) }} – {{ formatMonth(visibleMonths.at(-1)!.month) }}</span>
-            <UButton
-              icon="i-lucide-chevron-right"
-              color="neutral"
-              variant="ghost"
-              aria-label="Next year"
-              :disabled="!canGoAhead"
-              @click="changeYear(1)"
-            />
-          </div>
-        </div>
-      </template>
+      <div class="flex items-center justify-between gap-4">
+        <UButton
+          icon="i-lucide-chevron-left"
+          color="neutral"
+          variant="ghost"
+          size="lg"
+          aria-label="Previous year"
+          :disabled="!canGoBack"
+          @click="changeYear(-1)"
+        />
+        <h2
+          class="text-center text-lg font-semibold"
+          aria-live="polite"
+        >
+          {{ formatMonth(visibleMonths[0]!.month) }} – {{ formatMonth(visibleMonths.at(-1)!.month) }}
+        </h2>
+        <UButton
+          icon="i-lucide-chevron-right"
+          color="neutral"
+          variant="ghost"
+          size="lg"
+          aria-label="Next year"
+          :disabled="!canGoAhead"
+          @click="changeYear(1)"
+        />
+      </div>
       <GraphsMonthsChart
+        class="mt-4"
         v-model="selected"
         :months="visibleMonths"
         :currency="currency"
