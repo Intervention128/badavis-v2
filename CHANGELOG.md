@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/Intervention128/badavis-v2/compare/v0.2.1...v0.3.0) (2026-12-27)
+
+
+### New
+
+* month navigation ([#17](https://github.com/Intervention128/badavis-v2/issues/17)) ([2901e6a](https://github.com/Intervention128/badavis-v2/commit/2901e6a85853823c461fc2d702d29da5e171acd8))
+* transaction explorer ([#16](https://github.com/Intervention128/badavis-v2/issues/16)) ([66a50e3](https://github.com/Intervention128/badavis-v2/commit/66a50e3a77c7d11e02b35aafc295feb625d7421c))
+
+
+### Fixed
+
+* use a single scrollbar in the tag creator ([#19](https://github.com/Intervention128/badavis-v2/issues/19)) ([d480572](https://github.com/Intervention128/badavis-v2/commit/d480572d8b5b4f95e35452348e0670088fa62a2a))
+
 ## [0.2.1](https://github.com/Intervention128/badavis-v2/compare/v0.2.0...v0.2.1) (2026-12-24)
 
 
