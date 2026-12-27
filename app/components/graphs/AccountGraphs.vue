@@ -4,22 +4,7 @@ import type { GraphData } from '#shared/graphs'
 const props = defineProps<{ data: GraphData, currency: string }>()
 
 const months = computed(() => props.data.months)
-/** Without a selection, the latest complete month: the current one would only show a part. */
-const defaultMonth = computed(() => (months.value.findLast(m => m.isComplete) ?? months.value.at(-1))?.month ?? '')
-
-/** The selection is part of the URL (?year=2026&month=03), so it survives a reload and can be shared. */
-const route = useRoute()
-const selected = computed({
-  get: () => {
-    const wanted = `${route.query.year}-${String(route.query.month).padStart(2, '0')}`
-    return months.value.some(m => m.month === wanted) ? wanted : defaultMonth.value
-  },
-  set: (value) => {
-    const [year, month] = value.split('-')
-    // Replaces the current entry, so that "back" leaves the page instead of going through all months.
-    navigateTo({ query: { ...route.query, year, month } }, { replace: true })
-  },
-})
+const selected = useSelectedMonth(() => months.value)
 const selectedIndex = computed(() => months.value.findIndex(m => m.month === selected.value))
 const month = computed(() => months.value[selectedIndex.value])
 
