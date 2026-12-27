@@ -6,6 +6,8 @@ export interface MonthGroup {
   /** null: untagged. Untagged income and untagged spending are separate groups. */
   tagId: string | null
   amount: number
+  /** Number of transactions */
+  count: number
 }
 
 export interface Month {

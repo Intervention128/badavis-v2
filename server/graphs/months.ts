@@ -26,8 +26,8 @@ export async function readGraphData(tx: Tx, accountId: string): Promise<GraphDat
 
 /** Each transaction counts once, under its topmost tag. */
 async function readMonthGroups(tx: Tx, accountId: string): Promise<Map<string, MonthGroup[]>> {
-  const rows = await tx.execute<{ month: string, tag_id: string | null, amount: string }>(sql`
-    select to_char(${transactions.bookingDate}, 'YYYY-MM') as month, top.tag_id, sum(${transactions.amount})::text as amount
+  const rows = await tx.execute<{ month: string, tag_id: string | null, amount: string, count: number }>(sql`
+    select to_char(${transactions.bookingDate}, 'YYYY-MM') as month, top.tag_id, sum(${transactions.amount})::text as amount, count(*)::int as count
     from ${transactions}
     left join lateral (
       select ${transactionTags.tagId} as tag_id
@@ -42,7 +42,7 @@ async function readMonthGroups(tx: Tx, accountId: string): Promise<Map<string, M
 
   const result = new Map<string, MonthGroup[]>()
   for (const row of rows) {
-    result.set(row.month, [...result.get(row.month) ?? [], { tagId: row.tag_id, amount: toCents(row.amount) }])
+    result.set(row.month, [...result.get(row.month) ?? [], { tagId: row.tag_id, amount: toCents(row.amount), count: row.count }])
   }
   return result
 }
