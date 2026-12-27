@@ -78,21 +78,22 @@ async function loadMore() {
         <TagFilter
           v-model="tags"
           :tags="tagItems"
-        />
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <USwitch
-            v-if="month"
-            v-model="allMonths"
-            label="All months"
-          />
-          <p
-            v-if="firstPage"
-            class="ml-auto text-sm text-muted"
-            aria-live="polite"
-          >
-            Showing {{ transactions.length }} of {{ firstPage.count }}
-          </p>
-        </div>
+        >
+          <div class="ml-auto flex items-center gap-6">
+            <p
+              v-if="firstPage"
+              class="text-sm text-muted"
+              aria-live="polite"
+            >
+              Showing {{ transactions.length }} of {{ firstPage.count }}
+            </p>
+            <USwitch
+              v-if="month"
+              v-model="allMonths"
+              label="All months"
+            />
+          </div>
+        </TagFilter>
       </div>
     </template>
 
