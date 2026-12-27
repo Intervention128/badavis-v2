@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCount, formatDate, formatMoney, formatMonth } from '../app/utils/format'
+import { formatCount, formatDate, formatMoney, formatMonth, formatShare } from '../app/utils/format'
 
 describe('display', () => {
   it('formats cents and dates', () => {
@@ -15,6 +15,14 @@ describe('display', () => {
 
   it('formats counts', () => {
     expect([0, 1, 2].map(n => formatCount(n, 'transaction'))).toEqual(['0 transactions', '1 transaction', '2 transactions'])
+  })
+
+  it('formats shares, and never rounds to all or nothing', () => {
+    expect(formatShare(0, 7)).toBe('0%')
+    expect(formatShare(1, 3)).toBe('33.3%')
+    expect(formatShare(7, 7)).toBe('100%')
+    expect(formatShare(1, 5000)).toBe('<0.1%')
+    expect(formatShare(4999, 5000)).toBe('>99.9%')
   })
 
   it('formats months', () => {

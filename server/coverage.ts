@@ -1,5 +1,6 @@
 // Which periods are known, and where data is or may be missing (ADR-003).
 import { eq, sql } from 'drizzle-orm'
+import type { DataPeriod } from '../shared/graphs'
 import { centsToDecimal } from '../shared/money'
 import type { Tx } from './db/rls'
 import { transactions } from './db/schema'
@@ -95,6 +96,42 @@ export function describeGap(left: CoveredPeriod, right: CoveredPeriod): { level:
   }
 }
 
+export interface Notice extends Period {
+  days: number
+  text: string
+}
+
+export interface Gap extends Notice {
+  level: 'warning' | 'hint'
+  /** Change of the balance from one side to the other */
+  difference: number
+}
+
+/** The gaps between periods from joinPeriods(), where every border is worth mentioning. */
+export function findGaps(joined: CoveredPeriod[]): Gap[] {
+  return joined.slice(1).map((right, i) => {
+    const left = joined[i]!
+    const days = daysBetween(left.to, right.from)
+    return {
+      // The days in between, or the two days around the border if no day is missing
+      from: days > 0 ? addDays(left.to, 1) : left.to,
+      to: days > 0 ? addDays(right.from, -1) : right.from,
+      days,
+      difference: right.openingBalance - left.closingBalance,
+      ...describeGap(left, right)!,
+    }
+  })
+}
+
+/** Everything that is known about the data, for the metadata view. */
+export function describePeriods(joined: CoveredPeriod[], gaps: Gap[], quiet: Notice[]): DataPeriod[] {
+  return [
+    ...joined.map(({ from, to }) => ({ kind: 'complete' as const, from, to, days: daysBetween(from, to) + 2, missing: 0 })),
+    ...quiet.map(({ from, to, days }) => ({ kind: 'quiet' as const, from, to, days, missing: 0 })),
+    ...gaps.map(({ from, to, days, difference }) => ({ kind: difference === 0 ? 'unclear' as const : 'missing' as const, from, to, days, missing: difference })),
+  ]
+}
+
 /** Looks at the borders between the period containing `added` and its neighbours. */
 export function checkJunctions(covered: CoveredPeriod[], added: Period): { warnings: string[], hints: string[] } {
   const current = covered.findIndex(p => p.from <= added.from && added.to <= p.to)
@@ -107,15 +144,15 @@ export function checkJunctions(covered: CoveredPeriod[], added: Period): { warni
 }
 
 /** Longer stretches without any transaction, although everything is imported (ADR-003). */
-export function findQuietPeriods(from: string, to: string, bookingDates: string[]): (Period & { text: string })[] {
+export function findQuietPeriods(from: string, to: string, bookingDates: string[]): Notice[] {
   // The days just outside the period act as the first and last known day.
   const days = [addDays(from, -1), ...[...bookingDates].sort(), addDays(to, 1)]
-  const quiet: (Period & { text: string })[] = []
+  const quiet: Notice[] = []
   for (let i = 1; i < days.length; i++) {
     const count = daysBetween(days[i - 1]!, days[i]!)
     if (count > MAX_SILENT_GAP_DAYS) {
       const [first, last] = [addDays(days[i - 1]!, 1), addDays(days[i]!, -1)]
-      quiet.push({ from: first, to: last, text: `No transactions from ${first} to ${last} (${count} days). The balances add up.` })
+      quiet.push({ from: first, to: last, days: count, text: `No transactions from ${first} to ${last} (${count} days). The balances add up.` })
     }
   }
   return quiet

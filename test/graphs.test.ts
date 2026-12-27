@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Month } from '../shared/graphs'
+import { untaggedPart } from '../app/utils/untagged'
 import { monthTotals, waterfallSteps } from '../app/utils/waterfall'
 import type { Tx } from '../server/db/rls'
 import { bankAccounts } from '../server/db/schema'
@@ -70,6 +71,14 @@ describe('months', () => {
     expect(await steps('2031-03')).toEqual(expect.arrayContaining(['Discount -10000', 'Clothes 2000']))
   })
 
+  it('know how many transactions are untagged', async () => {
+    expect(untaggedPart(await month('2031-03'))).toEqual({ untagged: 5, total: 5, income: 203000, spending: -17000 })
+    await tag('Clothes', 'hose')
+    await tag('Discount', 'rabatt')
+    await tag('Salary', 'gehalt')
+    expect(untaggedPart(await month('2031-03'))).toEqual({ untagged: 2, total: 5, income: 1000, spending: -7000 })
+  })
+
   it('are complete if everything is imported, and separate from each other', async () => {
     await add({ period: ['1.4.2031', '30.4.2031'], opening: '2.360', closing: '2.300', rows: [{ date: '1.4.2031', amount: '-60' }] })
     expect((await read()).months).toMatchObject([
@@ -136,7 +145,40 @@ describe('months', () => {
 
   it('are not visible to other users', async () => {
     const stranger = await createUser('graph-stranger')
-    expect(await as(stranger, tx => readGraphData(tx, accountId))).toEqual({ months: [], tags: [] })
+    expect(await as(stranger, tx => readGraphData(tx, accountId))).toEqual({ months: [], periods: [], tags: [] })
+  })
+})
+
+describe('periods', () => {
+  const periods = async () => (await read()).periods
+    .filter(p => p.kind !== 'quiet').map(p => [p.kind, p.from, p.to, p.days, p.missing])
+  beforeEach(() => create(march))
+
+  it('show missing transactions and what the balance says about them', async () => {
+    await add({ period: ['4.4.2031', '30.4.2031'], opening: '2.300', closing: '2.300', rows: [] })
+    expect(await periods()).toEqual([
+      ['complete', '2031-03-01', '2031-03-31', 31, 0],
+      ['complete', '2031-04-04', '2031-04-30', 27, 0],
+      ['missing', '2031-04-01', '2031-04-03', 3, -6000],
+    ])
+  })
+
+  it('show missing transactions between two days that follow each other', async () => {
+    await add({ period: ['1.4.2031', '30.4.2031'], opening: '2.350', closing: '2.350', rows: [] })
+    expect((await periods()).at(-1)).toEqual(['missing', '2031-03-31', '2031-04-01', 0, -1000])
+  })
+
+  it('show a longer gap with matching balances as unclear, and ignore a short one', async () => {
+    await add({ period: ['7.4.2031', '30.4.2031'], opening: '2.360', closing: '2.360', rows: [] })
+    expect((await periods()).at(-1)).toEqual(['unclear', '2031-04-01', '2031-04-06', 6, 0])
+    await add({ period: ['3.4.2031', '30.4.2031'], opening: '2.360', closing: '2.360', rows: [] })
+    expect(await periods()).toEqual([['complete', '2031-03-01', '2031-04-30', 61, 0]])
+  })
+
+  it('show when nothing happened', async () => {
+    expect((await read()).periods.filter(p => p.kind === 'quiet').map(p => [p.from, p.to, p.days])).toEqual([
+      ['2031-03-02', '2031-03-09', 8], ['2031-03-13', '2031-03-19', 7], ['2031-03-21', '2031-03-30', 10],
+    ])
   })
 })
 
@@ -161,6 +203,6 @@ describe('longer periods', () => {
 })
 
 it('refuses to draw steps that do not add up', () => {
-  const broken: Month = { month: '2031-03', isComplete: true, from: '2031-03-01', to: '2031-03-31', openingBalance: 100, closingBalance: 90, missing: 0, groups: [{ tagId: null, amount: -9 }], warnings: [], hints: [] }
+  const broken: Month = { month: '2031-03', isComplete: true, from: '2031-03-01', to: '2031-03-31', openingBalance: 100, closingBalance: 90, missing: 0, groups: [{ tagId: null, amount: -9, count: 1 }], warnings: [], hints: [] }
   expect(() => waterfallSteps(broken, [])).toThrow('do not add up')
 })

@@ -19,6 +19,10 @@ export const CHART_COLORS = {
   income: '#0d9488',
   spending: '#ea580c',
   difference: '#a1a1aa',
+  // Only what is missing stands out. The yellow is that of the warnings.
+  complete: '#71717a',
+  quiet: '#3f3f46',
+  missing: '#fdc700',
 }
 
 export const CHART_FONT = 'Roboto, sans-serif'
@@ -47,6 +51,16 @@ export function categoryAxis(data: string[], axisLabel: object) {
     axisTick: { show: false },
     axisLabel: { color: CHART_COLORS.muted, fontFamily: CHART_FONT, interval: 0, ...axisLabel },
   }
+}
+
+/** `months`: YYYY-MM. Beyond two years there is no room for months, so only each January shows its year. */
+export function monthAxis(months: string[]) {
+  const isLong = months.length > 24
+  return categoryAxis(months.map((month, i) => {
+    const [year, isJanuary] = [month.slice(0, 4), month.endsWith('-01')]
+    if (isLong) return isJanuary ? year : ''
+    return formatMonth(month, 'short') + (i === 0 || isJanuary ? `\n${year}` : '')
+  }), { lineHeight: 16, hideOverlap: true })
 }
 
 export function moneyAxis(currency: string) {
