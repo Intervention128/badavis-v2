@@ -19,6 +19,10 @@ export const CHART_COLORS = {
   income: '#0d9488',
   spending: '#ea580c',
   difference: '#a1a1aa',
+  // Only what is missing stands out. The yellow is that of the warnings.
+  complete: '#71717a',
+  quiet: '#3f3f46',
+  missing: '#fdc700',
 }
 
 export const CHART_FONT = 'Roboto, sans-serif'
