@@ -15,12 +15,12 @@ const allMonths = computed({
 })
 
 const tagItems = computed(() => [
-  ...(props.graphs?.tags ?? []).map(({ id, name, color }) => ({ value: id, label: name, color })),
-  { value: UNTAGGED, label: 'Untagged', color: CHART_COLORS.neutralBar },
+  ...props.graphs?.tags ?? [],
+  { id: UNTAGGED, name: 'Untagged', color: CHART_COLORS.neutralBar },
 ])
 /** ?tag=<id>&tag=untagged, without tags that were deleted in the meantime */
 const tags = computed({
-  get: () => tagItems.value.map(item => item.value).filter(value => [route.query.tag].flat().includes(value)),
+  get: () => tagItems.value.map(tag => tag.id).filter(id => [route.query.tag].flat().includes(id)),
   set: value => changeQuery({ tag: value }),
 })
 
@@ -75,25 +75,11 @@ async function loadMore() {
           v-model="month"
           :months="months.map(m => m.month)"
         />
+        <TagFilter
+          v-model="tags"
+          :tags="tagItems"
+        />
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <USelectMenu
-            v-model="tags"
-            multiple
-            clear
-            value-key="value"
-            :items="tagItems"
-            icon="i-lucide-tags"
-            placeholder="All tags"
-            aria-label="Filter by tags"
-            class="w-72"
-          >
-            <template #item-leading="{ item }">
-              <span
-                class="mt-1.5 size-2 shrink-0 rounded-full"
-                :style="{ backgroundColor: item.color }"
-              />
-            </template>
-          </USelectMenu>
           <USwitch
             v-if="month"
             v-model="allMonths"
