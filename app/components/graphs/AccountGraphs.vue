@@ -3,9 +3,6 @@ import type { GraphData } from '#shared/graphs'
 
 const props = defineProps<{ data: GraphData, currency: string }>()
 
-/** Months shown at once in the bar chart */
-const PAGE_SIZE = 12
-
 const months = computed(() => props.data.months)
 /** Without a selection, the latest complete month: the current one would only show a part. */
 const defaultMonth = computed(() => (months.value.findLast(m => m.isComplete) ?? months.value.at(-1))?.month ?? '')
@@ -33,19 +30,23 @@ const month = computed(() => months.value[selectedIndex.value])
  */
 const firstVisible = ref(-1)
 watch([selectedIndex, () => months.value.length], ([index, count], [, oldCount]) => {
-  const isVisible = firstVisible.value >= 0 && index >= firstVisible.value && index < firstVisible.value + PAGE_SIZE
+  const isVisible = firstVisible.value >= 0 && index >= firstVisible.value && index < firstVisible.value + MONTHS_PER_PAGE
   if (isVisible && count === oldCount) return
-  const pagesBack = Math.floor((count - 1 - index) / PAGE_SIZE)
-  const end = Math.max(count - pagesBack * PAGE_SIZE, PAGE_SIZE)
-  firstVisible.value = Math.max(0, end - PAGE_SIZE)
+  const pagesBack = Math.floor((count - 1 - index) / MONTHS_PER_PAGE)
+  const end = Math.max(count - pagesBack * MONTHS_PER_PAGE, MONTHS_PER_PAGE)
+  firstVisible.value = Math.max(0, end - MONTHS_PER_PAGE)
 }, { immediate: true })
-const visibleMonths = computed(() => months.value.slice(firstVisible.value, firstVisible.value + PAGE_SIZE))
+const visibleMonths = computed(() => months.value.slice(firstVisible.value, firstVisible.value + MONTHS_PER_PAGE))
 
 const steps = computed(() => month.value?.from ? waterfallSteps(month.value, props.data.tags) : [])
 
-function move(by: -1 | 1) {
-  const target = months.value[selectedIndex.value + by]
-  if (target) selected.value = target.month
+const canGoBack = computed(() => firstVisible.value > 0)
+const canGoAhead = computed(() => firstVisible.value + MONTHS_PER_PAGE < months.value.length)
+function changeYear(by: -1 | 1) {
+  const target = moveYear({ first: firstVisible.value, selected: selectedIndex.value, count: months.value.length }, by)
+  // First, so that the watcher above finds the selected month visible and leaves the bars alone.
+  firstVisible.value = target.first
+  selected.value = months.value[target.selected]!.month
 }
 </script>
 
@@ -56,9 +57,30 @@ function move(by: -1 | 1) {
   >
     <UCard>
       <template #header>
-        <h2 class="font-medium">
-          Income and spending
-        </h2>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 class="font-medium">
+            Income and spending
+          </h2>
+          <div class="flex items-center gap-1 text-sm">
+            <UButton
+              icon="i-lucide-chevron-left"
+              color="neutral"
+              variant="ghost"
+              aria-label="Previous year"
+              :disabled="!canGoBack"
+              @click="changeYear(-1)"
+            />
+            <span aria-live="polite">{{ formatMonth(visibleMonths[0]!.month) }} – {{ formatMonth(visibleMonths.at(-1)!.month) }}</span>
+            <UButton
+              icon="i-lucide-chevron-right"
+              color="neutral"
+              variant="ghost"
+              aria-label="Next year"
+              :disabled="!canGoAhead"
+              @click="changeYear(1)"
+            />
+          </div>
+        </div>
       </template>
       <GraphsMonthsChart
         v-model="selected"
@@ -74,32 +96,10 @@ function move(by: -1 | 1) {
     </UCard>
 
     <UCard>
-      <div class="flex items-center justify-between gap-4">
-        <UButton
-          icon="i-lucide-chevron-left"
-          color="neutral"
-          variant="ghost"
-          size="lg"
-          aria-label="Previous month"
-          :disabled="selectedIndex === 0"
-          @click="move(-1)"
-        />
-        <h2
-          class="text-lg font-semibold"
-          aria-live="polite"
-        >
-          {{ formatMonth(month.month) }}
-        </h2>
-        <UButton
-          icon="i-lucide-chevron-right"
-          color="neutral"
-          variant="ghost"
-          size="lg"
-          aria-label="Next month"
-          :disabled="selectedIndex === months.length - 1"
-          @click="move(1)"
-        />
-      </div>
+      <MonthPicker
+        v-model="selected"
+        :months="months.map(m => m.month)"
+      />
 
       <NoticeList
         class="mt-4"
