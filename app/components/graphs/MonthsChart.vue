@@ -48,10 +48,7 @@ const option = computed<EChartsCoreOption>(() => {
         ].join('<br>')
       },
     },
-    xAxis: categoryAxis(
-      props.months.map((m, i) => i === 0 || m.month.endsWith('-01') ? `${formatMonth(m.month, 'short')}\n${m.month.slice(0, 4)}` : formatMonth(m.month, 'short')),
-      { lineHeight: 16, hideOverlap: true },
-    ),
+    xAxis: monthAxis(props.months.map(m => m.month)),
     yAxis: moneyAxis(props.currency),
     series: [
       {

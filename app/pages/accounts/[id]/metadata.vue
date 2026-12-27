@@ -19,6 +19,19 @@ defineProps<AccountView>()
       />
     </UCard>
 
+    <UCard v-if="graphs && data.transactionCount > 0">
+      <template #header>
+        <h2 class="font-medium">
+          Untagged transactions
+        </h2>
+      </template>
+      <GraphsUntaggedChart
+        :months="graphs.months"
+        :currency="data.account.currency"
+        :transactions-path="`/accounts/${data.account.id}/transactions`"
+      />
+    </UCard>
+
     <UCard>
       <template #header>
         <h2 class="font-medium">

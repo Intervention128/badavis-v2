@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Month } from '../shared/graphs'
+import { untaggedPart } from '../app/utils/untagged'
 import { monthTotals, waterfallSteps } from '../app/utils/waterfall'
 import type { Tx } from '../server/db/rls'
 import { bankAccounts } from '../server/db/schema'
@@ -68,6 +69,14 @@ describe('months', () => {
     await run(tx => reorderTags(tx, accountId, [discount, clothes]))
     // Now only the refund is left for "Clothes", so it counts as income.
     expect(await steps('2031-03')).toEqual(expect.arrayContaining(['Discount -10000', 'Clothes 2000']))
+  })
+
+  it('know how many transactions are untagged', async () => {
+    expect(untaggedPart(await month('2031-03'))).toEqual({ untagged: 5, total: 5, income: 203000, spending: -17000 })
+    await tag('Clothes', 'hose')
+    await tag('Discount', 'rabatt')
+    await tag('Salary', 'gehalt')
+    expect(untaggedPart(await month('2031-03'))).toEqual({ untagged: 2, total: 5, income: 1000, spending: -7000 })
   })
 
   it('are complete if everything is imported, and separate from each other', async () => {
@@ -194,6 +203,6 @@ describe('longer periods', () => {
 })
 
 it('refuses to draw steps that do not add up', () => {
-  const broken: Month = { month: '2031-03', isComplete: true, from: '2031-03-01', to: '2031-03-31', openingBalance: 100, closingBalance: 90, missing: 0, groups: [{ tagId: null, amount: -9 }], warnings: [], hints: [] }
+  const broken: Month = { month: '2031-03', isComplete: true, from: '2031-03-01', to: '2031-03-31', openingBalance: 100, closingBalance: 90, missing: 0, groups: [{ tagId: null, amount: -9, count: 1 }], warnings: [], hints: [] }
   expect(() => waterfallSteps(broken, [])).toThrow('do not add up')
 })

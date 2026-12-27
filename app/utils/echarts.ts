@@ -53,6 +53,16 @@ export function categoryAxis(data: string[], axisLabel: object) {
   }
 }
 
+/** `months`: YYYY-MM. Beyond two years there is no room for months, so only each January shows its year. */
+export function monthAxis(months: string[]) {
+  const isLong = months.length > 24
+  return categoryAxis(months.map((month, i) => {
+    const [year, isJanuary] = [month.slice(0, 4), month.endsWith('-01')]
+    if (isLong) return isJanuary ? year : ''
+    return formatMonth(month, 'short') + (i === 0 || isJanuary ? `\n${year}` : '')
+  }), { lineHeight: 16, hideOverlap: true })
+}
+
 export function moneyAxis(currency: string) {
   return {
     type: 'value' as const,

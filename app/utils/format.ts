@@ -20,3 +20,11 @@ export function formatMonth(month: string, length: 'long' | 'short' = 'long'): s
 export function formatCount(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
+
+/** E.g. "33.3%". Only 0 of `total` is "0%", and only all of them are "100%". */
+export function formatShare(part: number, total: number): string {
+  const percent = part / total * 100
+  if (part > 0 && percent < 0.1) return '<0.1%'
+  if (part < total && percent > 99.9) return '>99.9%'
+  return `${Number(percent.toFixed(1))}%`
+}
