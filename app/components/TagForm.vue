@@ -183,21 +183,24 @@ async function save() {
         </template>
       </h3>
       <TagPreviewList
-        class="mt-1 max-h-80 overflow-y-auto pr-2"
+        class="mt-1"
         :transactions="preview.transactions"
         :currency="currency"
       />
     </section>
 
-    <ErrorAlert
-      v-if="saveError"
-      :message="saveError"
-    />
-    <UButton
-      type="submit"
-      icon="i-lucide-check"
-      :label="tag ? 'Save' : 'Create tag'"
-      :loading="saving"
-    />
+    <!-- Stays visible at the bottom of the dialog, whose padding it covers. -->
+    <div class="sticky -bottom-4 -mx-4 -mb-4 space-y-3 border-t border-default bg-default p-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
+      <ErrorAlert
+        v-if="saveError"
+        :message="saveError"
+      />
+      <UButton
+        type="submit"
+        icon="i-lucide-check"
+        :label="tag ? 'Save' : 'Create tag'"
+        :loading="saving"
+      />
+    </div>
   </form>
 </template>
