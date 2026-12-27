@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Intervention128/badavis-v2/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### New
+
+* metadata explorer ([#24](https://github.com/Intervention128/badavis-v2/issues/24)) ([5fdb9c3](https://github.com/Intervention128/badavis-v2/commit/5fdb9c39e9706480dae3759486c777bb37f4f470))
+
 ## [0.3.0](https://github.com/Intervention128/badavis-v2/compare/v0.2.1...v0.3.0) (2026-12-27)
 
 
