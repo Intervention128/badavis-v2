@@ -83,8 +83,8 @@ function changeYear(by: -1 | 1) {
         />
       </div>
       <GraphsMonthsChart
-        class="mt-4"
         v-model="selected"
+        class="mt-4"
         :months="visibleMonths"
         :currency="currency"
       />
