@@ -1,15 +1,26 @@
 <script setup lang="ts">
+import type { AccountDetails } from '#shared/account'
 import type { GraphData } from '#shared/graphs'
 import type { ImportResult } from '#shared/import'
 
-const accountId = useRoute().params.id as string
-const { data, error, refresh: refreshAccount } = await useApi(`/api/accounts/${accountId}`)
+// Header of a bank account; its views are the pages in the folder [id].
+const route = useRoute()
+const accountId = route.params.id as string
+const { data, error, refresh: refreshAccount } = await useApi<AccountDetails>(`/api/accounts/${accountId}`)
 const { data: graphs, error: graphsError, refresh: refreshGraphs } = await useApi<GraphData>(`/api/accounts/${accountId}/months`)
 useHead({ title: () => data.value?.account.name ?? 'Bank account' })
 const toast = useToast()
 const importOpen = ref(false)
 const importing = ref(false)
 const savingTags = ref(false)
+
+const base = `/accounts/${accountId}`
+// The query stays, so that all views show the same month.
+const views = computed(() => [
+  { label: 'Overview', icon: 'i-lucide-chart-column', path: base },
+  { label: 'Transactions', icon: 'i-lucide-list', path: `${base}/transactions` },
+  { label: 'Metadata', icon: 'i-lucide-database', path: `${base}/metadata` },
+].map(({ path, ...view }) => ({ ...view, to: { path, query: route.query }, active: route.path === path })))
 
 /** After an import or a change of tags */
 async function refresh() {
@@ -85,51 +96,20 @@ async function imported(result: ImportResult) {
         </div>
       </div>
 
+      <UNavigationMenu
+        :items="views"
+        highlight
+        class="border-b border-default"
+      />
+
       <ErrorAlert
         v-if="graphsError"
         message="The graphs could not be calculated."
       />
-      <GraphsAccountGraphs
-        v-else-if="graphs"
-        :data="graphs"
-        :currency="data.account.currency"
+      <NuxtPage
+        :data="data"
+        :graphs="graphs"
       />
-
-      <UCard>
-        <template #header>
-          <h2 class="font-medium">
-            Imports
-          </h2>
-        </template>
-        <ul class="space-y-2 text-sm">
-          <li
-            v-for="item in data.imports"
-            :key="item.id"
-            class="flex flex-wrap justify-between gap-x-4"
-          >
-            <span>{{ formatDate(item.from) }} – {{ formatDate(item.to) }}</span>
-            <span class="text-muted">
-              {{ formatMoney(item.openingBalance, data.account.currency) }} →
-              {{ formatMoney(item.closingBalance, data.account.currency) }}
-            </span>
-          </li>
-        </ul>
-      </UCard>
-
-      <UCard>
-        <template #header>
-          <h2 class="font-medium">
-            Latest transactions
-          </h2>
-          <p class="text-sm text-muted">
-            Showing {{ data.latestTransactions.length }} of {{ data.transactionCount }}
-          </p>
-        </template>
-        <TransactionList
-          :transactions="data.latestTransactions"
-          :currency="data.account.currency"
-        />
-      </UCard>
     </template>
   </div>
 </template>

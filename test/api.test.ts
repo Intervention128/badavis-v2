@@ -410,7 +410,10 @@ describe('import', () => {
 
     const account = await (await browser.fetch(`/api/accounts/${id}`)).json()
     expect(account).toMatchObject({ transactionCount: 3, account: { name: 'Main' }, imports: [{ from: '2031-08-01' }, { from: '2031-07-01' }] })
-    expect(account.latestTransactions.map((t: { amount: number }) => t.amount)).toEqual([-500, -2000, -1000])
+    const list = async (query = '') => (await (await browser.fetch(`/api/accounts/${id}/transactions${query}`)).json())
+    expect((await list()).transactions.map((t: { amount: number }) => t.amount)).toEqual([-500, -2000, -1000])
+    expect(await list('?month=2031-07&tag=untagged')).toMatchObject({ count: 2, hasMore: false })
+    expect((await browser.fetch(`/api/accounts/${id}/transactions?month=july`)).status).toBe(422)
     const { months } = await (await browser.fetch(`/api/accounts/${id}/months`)).json()
     expect(months).toMatchObject([{ month: '2031-07', closingBalance: 7000 }, { month: '2031-08', closingBalance: 6500 }])
   })
