@@ -1,0 +1,2 @@
+ALTER TABLE "tag_rules" DROP CONSTRAINT "tag_rules_field_valid";--> statement-breakpoint
+ALTER TABLE "tag_rules" ADD CONSTRAINT "tag_rules_field_valid" CHECK ("tag_rules"."field" in ('counterparty', 'purpose', 'purpose_or_counterparty', 'counterparty_iban'));

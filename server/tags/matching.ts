@@ -2,7 +2,6 @@
 // JavaScript: a badly written regular expression would block the whole app there, while the
 // database stops it after a time limit.
 import { and, count, eq, sql, type SQL } from 'drizzle-orm'
-import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { TagField, TagPreview, TagRule } from '../../shared/tags'
 import { databaseErrorCode } from '../db/errors'
 import type { Tx } from '../db/rls'
@@ -16,29 +15,38 @@ const PREVIEW_TIME_LIMIT = '3s'
 /** For a large import with many tags, on a slow computer */
 const SAVE_TIME_LIMIT = '30s'
 
-/** Where the fields of a rule are stored. TypeScript complains if one is missing. */
-const FIELD_COLUMNS: Record<TagField, AnyPgColumn> = {
+const COLUMNS = {
   counterparty: transactions.counterparty,
   purpose: transactions.purpose,
   counterparty_iban: transactions.counterpartyIban,
+}
+type Column = keyof typeof COLUMNS
+
+/** The columns a rule looks at: one of them has to match. TypeScript complains if a field is missing. */
+const FIELD_COLUMNS: Record<TagField, Column[]> = {
+  counterparty: ['counterparty'],
+  purpose: ['purpose'],
+  purpose_or_counterparty: ['purpose', 'counterparty'],
+  counterparty_iban: ['counterparty_iban'],
 }
 
 /** Plain text ignores case and spaces: banks break words in the middle ("Blu menhaus"). */
 const normalized = (text: SQL) => sql`lower(regexp_replace(${text}, '\\s', '', 'g'))`
 
-/** SQL condition: a text contains another one, by the same rules as for tags that are not a regular expression. */
-export const containsPlain = (text: SQL, wanted: string) => sql`position(${normalized(sql`${wanted}::text`)} in ${normalized(text)}) > 0`
+/** SQL condition: a transaction contains a text, exactly as a rule that is not a regular expression finds it. */
+export const containsPlain = (field: TagField, text: string) => anyOf(field, column =>
+  sql`position(${normalized(sql`${text}::text`)} in ${normalized(sql`${COLUMNS[column]}`)}) > 0`)
 
-/** The field that a rule `r` looks at */
-function fieldOfRule(columnOf: (field: TagField, column: AnyPgColumn) => SQL): SQL {
-  const cases = Object.entries(FIELD_COLUMNS).map(([field, column]) =>
-    sql`when ${sql.raw(`'${field}'`)} then ${columnOf(field as TagField, column)}`)
+const anyOf = (field: TagField, condition: (column: Column) => SQL) =>
+  sql`(${sql.join(FIELD_COLUMNS[field].map(condition), sql` or `)})`
+
+/** SQL condition: a rule `r` matches. `plainValueOf` and `plainPattern` are normalized. */
+function ruleMatches(valueOf: (column: Column) => SQL, plainValueOf: (column: Column) => SQL, plainPattern: SQL): SQL {
+  const cases = (Object.keys(FIELD_COLUMNS) as TagField[]).map(field =>
+    sql`when ${sql.raw(`'${field}'`)} then ${anyOf(field, column =>
+      sql`case when r.is_regex then ${valueOf(column)} ~* r.pattern else position(${plainPattern} in ${plainValueOf(column)}) > 0 end`)}`)
   return sql`(case r.field ${sql.join(cases, sql` `)} end)`
 }
-
-/** SQL condition: a rule `r` matches. `plainValue` and `plainPattern` are normalized. */
-const ruleMatches = (value: SQL, plainValue: SQL, plainPattern: SQL) =>
-  sql`case when r.is_regex then ${value} ~* r.pattern else position(${plainPattern} in ${plainValue}) > 0 end`
 
 /** Matches one tag against all transactions of the account, replacing its earlier matches. */
 export async function applyTag(tx: Tx, accountId: string, tagId: string): Promise<void> {
@@ -53,11 +61,11 @@ export async function applyTagsToImport(tx: Tx, accountId: string, importId: str
 
 async function insertMatches(tx: Tx, accountId: string, only: { tagId?: string, importId?: string }): Promise<void> {
   // Every rule meets every transaction, so the texts are normalized once beforehand.
-  const plainColumns = Object.entries(FIELD_COLUMNS).map(([field, column]) =>
-    sql`${column} as ${sql.identifier(field)}, ${normalized(sql`${column}`)} as ${sql.identifier(`${field}_plain`)}`)
+  const plainColumns = Object.entries(COLUMNS).map(([name, column]) =>
+    sql`${column} as ${sql.identifier(name)}, ${normalized(sql`${column}`)} as ${sql.identifier(`${name}_plain`)}`)
   const matches = ruleMatches(
-    fieldOfRule(field => sql`t.${sql.identifier(field)}`),
-    fieldOfRule(field => sql`t.${sql.identifier(`${field}_plain`)}`),
+    column => sql`t.${sql.identifier(column)}`,
+    column => sql`t.${sql.identifier(`${column}_plain`)}`,
     sql`r.plain_pattern`,
   )
   await withRegexErrors(tx, SAVE_TIME_LIMIT, () => tx.execute(sql`
@@ -76,14 +84,14 @@ async function insertMatches(tx: Tx, accountId: string, only: { tagId?: string, 
 export async function previewRules(tx: Tx, accountId: string, rules: TagRule[]): Promise<TagPreview> {
   await checkRegexes(tx, rules)
   const input = JSON.stringify(rules.map(r => ({ field: r.field, pattern: r.pattern, is_regex: r.isRegex })))
-  const value = fieldOfRule((_, column) => sql`${column}`)
+  const valueOf = (column: Column) => sql`${COLUMNS[column]}`
   const matches = rules.length === 0
     ? eq(transactions.accountId, accountId)
     : and(
         eq(transactions.accountId, accountId),
         sql`exists (
       select 1 from jsonb_to_recordset(${input}::text::jsonb) as r(field text, pattern text, is_regex boolean)
-      where ${ruleMatches(value, normalized(value), normalized(sql`r.pattern`))}
+      where ${ruleMatches(valueOf, column => normalized(valueOf(column)), normalized(sql`r.pattern`))}
     )`,
       )
   return withRegexErrors(tx, PREVIEW_TIME_LIMIT, async () => {

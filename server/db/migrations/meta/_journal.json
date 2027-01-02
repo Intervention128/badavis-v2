@@ -50,6 +50,13 @@
       "when": 1798111483424,
       "tag": "0006_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798882000453,
+      "tag": "0007_purpose_or_counterparty",
+      "breakpoints": true
     }
   ]
 }

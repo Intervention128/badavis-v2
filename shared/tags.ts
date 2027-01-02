@@ -1,10 +1,12 @@
 // Shared by the app and the server.
 import type { TransactionSummary } from './transactions'
 
-/** The transaction fields a rule can look at (ADR-006), with their names in the interface */
+/** Where in a transaction a rule can look (ADR-006), with the names in the interface */
 export const TAG_FIELDS = {
   counterparty: 'Counterparty',
   purpose: 'Purpose',
+  // Which of them says more depends on the payment method.
+  purpose_or_counterparty: 'Purpose or counterparty',
   counterparty_iban: 'IBAN',
 } as const
 export type TagField = keyof typeof TAG_FIELDS

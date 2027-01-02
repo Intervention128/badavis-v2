@@ -87,7 +87,7 @@ function matches(tx: Tx, accountId: string, { month, tags, search }: Omit<Transa
     eq(transactions.accountId, accountId),
     month ? sql`${transactions.bookingDate} >= ${firstDay}::date and ${transactions.bookingDate} < ${firstDay}::date + interval '1 month'` : undefined,
     tags.length > 0 ? hasAnyTag(tx, tags) : undefined,
-    search ? or(...[transactions.counterparty, transactions.purpose].map(column => containsPlain(sql`${column}`, search))) : undefined,
+    search ? containsPlain('purpose_or_counterparty', search) : undefined,
   )
 }
 
