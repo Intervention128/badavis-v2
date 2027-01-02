@@ -33,7 +33,7 @@
     "typescript": "6.0.3",
     "vitest": "5.1.2",
     "vue-echarts": "8.4.0",
-    "vue-tsc": "3.4.4"
+    "vue-tsc": "3.4.5"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
