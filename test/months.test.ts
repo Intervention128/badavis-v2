@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { moveYear } from '../app/utils/months'
+import { moveYear, sameMonthInYear } from '../app/utils/months'
 
 it('moves the graph by a year without skipping months, until the data ends', () => {
   const start = { first: 20, selected: 25, count: 32 }
@@ -22,4 +22,11 @@ it('always keeps the selected month visible', () => {
       }
     }
   }
+})
+
+it('moves by a year to the same month, or the closest one with data', () => {
+  const months = ['2030-11', '2030-12', ...Array.from({ length: 12 }, (_, i) => `2031-${String(i + 1).padStart(2, '0')}`), '2032-01']
+  expect(sameMonthInYear(months, '2031-12', -1)).toBe('2030-12')
+  expect(sameMonthInYear(months, '2031-03', -1)).toBe('2030-11')
+  expect(sameMonthInYear(months, '2031-03', 1)).toBe('2032-01')
 })

@@ -2,7 +2,7 @@
 // database and a small identity provider of its own.
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { globSync } from 'node:fs'
-import { createServer, type AddressInfo } from 'node:net'
+import { connect, createServer, type AddressInfo } from 'node:net'
 import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { sql } from 'drizzle-orm'
@@ -414,8 +414,31 @@ describe('import', () => {
     expect((await list()).transactions.map((t: { amount: number }) => t.amount)).toEqual([-500, -2000, -1000])
     expect(await list('?month=2031-07&tag=untagged')).toMatchObject({ count: 2, hasMore: false })
     expect((await browser.fetch(`/api/accounts/${id}/transactions?month=july`)).status).toBe(422)
+    const sums = async (query: string) => (await (await browser.fetch(`/api/accounts/${id}/sums${query}`)).json())
+    expect(await sums('?month=2031-08&tag=untagged')).toEqual({ month: '2031-08', groups: [{ period: '2031-08-01', tagId: null, amount: -500, count: 1 }], tags: [] })
+    expect((await sums('')).groups).toHaveLength(2)
+    expect((await browser.fetch(`/api/accounts/${id}/sums?month=july`)).status).toBe(422)
+    // A search is sent in the body, so that it is not logged as part of the address.
+    const search = async (path: string, body: unknown) => (await browser.send('POST', `/api/accounts/${id}/${path}`, body)).json()
+    expect(await search('transactions?month=2031-08', { search: 'testladen' })).toMatchObject({ count: 1, inOtherMonths: 2 })
+    expect((await search('sums', { search: 'nothing like it' })).groups).toEqual([])
+    expect((await browser.send('POST', `/api/accounts/${id}/transactions`, { search: 1 })).status).toBe(422)
     const { months } = await (await browser.fetch(`/api/accounts/${id}/months`)).json()
     expect(months).toMatchObject([{ month: '2031-07', closingBalance: 7000 }, { month: '2031-08', closingBalance: 6500 }])
+  })
+
+  it('does not log an error if the browser cancels a search', async () => {
+    const browser = await signedIn('cancelling')
+    const id = await createAccount(browser)
+    log = ''
+    const cookie = [...browser.cookies].map(([name, value]) => `${name}=${value}`).join('; ')
+    // Announces more than it sends, then hangs up, like a browser when the next search is typed.
+    const socket = connect(Number(new URL(origin).port), 'localhost')
+    socket.write(`POST /api/accounts/${id}/transactions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 50\r\nCookie: ${cookie}\r\n\r\n{"sea`)
+    await new Promise(resolve => setTimeout(resolve, 300))
+    socket.destroy()
+    await new Promise(resolve => setTimeout(resolve, 300))
+    expect(log).toBe('')
   })
 
   it('explains what is wrong with an upload', async () => {

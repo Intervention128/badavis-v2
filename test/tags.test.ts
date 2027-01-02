@@ -7,6 +7,7 @@ import { bankAccounts, tagRules, tags, transactions, transactionTags } from '../
 import { asPreview, importStatement } from '../server/import/store'
 import { previewRules } from '../server/tags/matching'
 import { createTag, deleteTag, listTags, parseRules, parseTag, reorderTags, tagsOfTransactions, updateTag } from '../server/tags/store'
+import { listTransactions } from '../server/transactions/list'
 import { addImport, app, as, createAccount, createUser, DENIED, NO_SUCH_REFERENCE, parse } from './helpers'
 
 let userId: string
@@ -52,6 +53,24 @@ describe('matching', () => {
     expect(await matches(contains('BLUMEN haus tulpe'))).toEqual([-200])
     expect(await matches(contains('bäckerei öz', 'counterparty'))).toEqual([-300])
     expect(await matches(contains('DE123400', 'counterparty_iban'))).toEqual([-200])
+  })
+
+  it('can look at purpose and counterparty at once, but at each on its own', async () => {
+    const either = 'purpose_or_counterparty'
+    expect(await matches(contains('blumenhaus tulpe', either))).toEqual([-100, -200])
+    expect(await matches(contains('bäckerei', either), contains('rechnung', either))).toEqual([-100, -300])
+    expect(await matches(regex('^(rechnung|zahldienst)', either))).toEqual([-100, -200])
+    // Not in either of them, only across both
+    expect(await matches(contains('dinkelbäckerei', either))).toEqual([])
+    expect(await matches(contains('bäckereiözbrot', either))).toEqual([])
+    expect(await matches(contains('DE123400', either))).toEqual([])
+  })
+
+  it('finds the same as a search, so that a search can become a tag', async () => {
+    for (const search of ['tulpe', 'BLUMEN haus', '100%', 'zahldienst', 'DE123400', '.*']) {
+      const found = await run(tx => listTransactions(tx, accountId, { tags: [], search }))
+      expect(found.transactions.map(t => t.amount).sort((a, b) => b - a), search).toEqual(await matches(contains(search, 'purpose_or_counterparty')))
+    }
   })
 
   it('takes special characters literally in plain text', async () => {
@@ -116,6 +135,20 @@ describe('tags', () => {
 
     await run(tx => reorderTags(tx, accountId, [shopping, overview.tags[0]!.id]))
     expect((await tagged())[-200]).toEqual(['Shopping', 'Flowers'])
+  })
+
+  it('find the same when saved as in the preview, for every field', async () => {
+    for (const [name, rule] of Object.entries({
+      A: contains('tulpe', 'purpose_or_counterparty'),
+      B: regex('^(rechnung|zahldienst)', 'purpose_or_counterparty'),
+      C: contains('tulpe', 'counterparty'),
+      D: contains('tulpe'),
+      E: contains('DE1234', 'counterparty_iban'),
+    })) {
+      await run(tx => createTag(tx, accountId, tag(name, rule)))
+      const saved = Object.entries(await tagged()).filter(([, names]) => names.includes(name)).map(([amount]) => Number(amount))
+      expect(saved.sort((a, b) => b - a), name).toEqual(await matches(rule))
+    }
   })
 
   it('are applied to new imports', async () => {

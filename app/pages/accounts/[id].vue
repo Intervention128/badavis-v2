@@ -22,6 +22,20 @@ const views = computed(() => [
   { label: 'Metadata', icon: 'i-lucide-database', path: `${base}/metadata` },
 ].map(({ path, ...view }) => ({ ...view, to: { path, query: route.query }, active: route.path === path })))
 
+// The search is part of the transaction explorer. Dialogs keep the focus, and may hold unsaved input.
+const wantsSearch = useSearchFocus()
+defineShortcuts({
+  meta_k: {
+    usingInput: true,
+    handler: async () => {
+      if (!data.value || document.querySelector('[role="dialog"]')) return
+      wantsSearch.value = true
+      const path = `${base}/transactions`
+      if (route.path !== path) await navigateTo({ path, query: route.query })
+    },
+  },
+})
+
 /** After an import or a change of tags */
 async function refresh() {
   await Promise.all([refreshAccount(), refreshGraphs()])
@@ -109,6 +123,7 @@ async function imported(result: ImportResult) {
       <NuxtPage
         :data="data"
         :graphs="graphs"
+        :refresh="refresh"
       />
     </template>
   </div>

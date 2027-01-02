@@ -2,17 +2,24 @@
 import { MAX_TAG_NAME, MAX_TAG_PATTERN, MAX_TAG_RULES, TAG_FIELDS, type Tag, type TagField, type TagPreview, type TagRule } from '#shared/tags'
 
 // Creates a tag, or edits the given one.
-const props = defineProps<{ accountId: string, currency: string, tag?: Tag }>()
+const props = defineProps<{
+  accountId: string
+  currency: string
+  tag?: Tag
+  /** For a new tag: starts with a rule that finds the same as this search */
+  search?: string
+}>()
 const emit = defineEmits<{ saved: [] }>()
 /** While this is true, the form must stay open: the page would not learn about the change. */
 const saving = defineModel<boolean>('saving', { default: false })
 
 const fieldItems = Object.entries(TAG_FIELDS).map(([value, label]) => ({ value: value as TagField, label }))
 const newRule = (): TagRule => ({ field: 'counterparty', pattern: '', isRegex: false })
+const firstRule = (): TagRule => props.search ? { field: 'purpose_or_counterparty', pattern: props.search, isRegex: false } : newRule()
 
-const name = ref(props.tag?.name ?? '')
+const name = ref(props.tag?.name ?? props.search?.slice(0, MAX_TAG_NAME) ?? '')
 const color = ref(props.tag?.color ?? TAG_COLORS[Math.floor(Math.random() * TAG_COLORS.length)]!.value)
-const rules = ref<TagRule[]>(props.tag?.rules.map(rule => ({ ...rule })) ?? [newRule()])
+const rules = ref<TagRule[]>(props.tag?.rules.map(rule => ({ ...rule })) ?? [firstRule()])
 
 const preview = ref<TagPreview>()
 const previewError = ref('')
@@ -128,7 +135,7 @@ async function save() {
           v-model="rule.field"
           :items="fieldItems"
           aria-label="Field"
-          class="w-36"
+          class="w-56"
         />
         <UInput
           v-model="rule.pattern"

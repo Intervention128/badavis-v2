@@ -1,7 +1,7 @@
 // Data behind the graphs (ADR-007), shared by the app and the server. Amounts are integer cents.
 import type { TagLabel } from './tags'
 
-/** All transactions of one month that count under the same tag, added up. */
+/** All transactions of one period that count under the same tag, added up. */
 export interface MonthGroup {
   /** null: untagged. Untagged income and untagged spending are separate groups. */
   tagId: string | null
@@ -57,5 +57,20 @@ export interface GraphData {
   months: Month[]
   /** Complete periods first, then what lies between or, if quiet, within them */
   periods: DataPeriod[]
+  tags: TagLabel[]
+}
+
+/** A group within one day (YYYY-MM-DD) or month (YYYY-MM) */
+export interface PeriodGroup extends MonthGroup {
+  period: string
+}
+
+/** Filtered transactions, added up for the graph of the transaction explorer */
+export interface TransactionSums {
+  /** The month whose days are added up; null: all months are, each as a whole */
+  month: string | null
+  /** In no particular order. Periods without transactions are left out. */
+  groups: PeriodGroup[]
+  /** All tags of the account, most important first */
   tags: TagLabel[]
 }

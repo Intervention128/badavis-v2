@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Selects tags to filter by: the selected ones on top, all others in a row that scrolls sideways.
-// The slot is shown next to the selected ones, on the right.
+// Next to the selected ones are the slots: `start` on the left, the default one on the right.
 const props = defineProps<{ tags: { id: string, name: string, color: string }[] }>()
 /** Ids of the selected tags */
 const selected = defineModel<string[]>({ required: true })
@@ -59,7 +59,7 @@ onBeforeUnmount(() => observer?.disconnect())
   >
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <div class="flex min-h-7 flex-wrap items-center gap-2 text-sm">
-        <span class="text-muted">{{ active.length > 0 ? 'Filtered by' : 'All tags' }}</span>
+        <slot name="start" />
         <button
           v-for="tag in active"
           :key="tag.id"

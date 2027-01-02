@@ -1,11 +1,11 @@
 // Adds up the transactions of a bank account per month and tag (ADR-007).
-import { asc, eq, sql } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import type { GraphData, Month, MonthGroup } from '../../shared/graphs'
 import type { Tx } from '../db/rls'
-import { listTagLabels, TAG_ORDER } from '../tags/store'
-import { toCents } from '../money'
-import { imports, tags, transactions, transactionTags } from '../db/schema'
+import { listTagLabels } from '../tags/store'
+import { imports, transactions } from '../db/schema'
 import { addDays, coverage, describePeriods, findGaps, findQuietPeriods, joinPeriods, readDailySums, sumBetween, type CoveredPeriod, type DailySums, type Gap, type Notice, type Period } from '../coverage'
+import { sumByTag } from './groups'
 
 export async function readGraphData(tx: Tx, accountId: string): Promise<GraphData> {
   const importRows = await tx
@@ -24,25 +24,10 @@ export async function readGraphData(tx: Tx, accountId: string): Promise<GraphDat
   }
 }
 
-/** Each transaction counts once, under its topmost tag. */
 async function readMonthGroups(tx: Tx, accountId: string): Promise<Map<string, MonthGroup[]>> {
-  const rows = await tx.execute<{ month: string, tag_id: string | null, amount: string, count: number }>(sql`
-    select to_char(${transactions.bookingDate}, 'YYYY-MM') as month, top.tag_id, sum(${transactions.amount})::text as amount, count(*)::int as count
-    from ${transactions}
-    left join lateral (
-      select ${transactionTags.tagId} as tag_id
-      from ${transactionTags} join ${tags} on ${tags.id} = ${transactionTags.tagId}
-      where ${transactionTags.transactionId} = ${transactions.id}
-      order by ${sql.join(TAG_ORDER, sql`, `)}
-      limit 1
-    ) top on true
-    where ${transactions.accountId} = ${accountId}
-    -- Untagged income and spending have nothing to do with each other, so they stay apart.
-    group by month, top.tag_id, case when top.tag_id is null then ${transactions.amount} > 0 end`)
-
   const result = new Map<string, MonthGroup[]>()
-  for (const row of rows) {
-    result.set(row.month, [...result.get(row.month) ?? [], { tagId: row.tag_id, amount: toCents(row.amount), count: row.count }])
+  for (const { period, ...group } of await sumByTag(tx, 'month', eq(transactions.accountId, accountId))) {
+    result.set(period, [...result.get(period) ?? [], group])
   }
   return result
 }
