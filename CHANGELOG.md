@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/Intervention128/badavis-v2/compare/v0.4.0...v0.5.0) (2027-01-02)
+
+
+### New
+
+* create a tag from a search ([932716b](https://github.com/Intervention128/badavis-v2/commit/932716b440c614893016f3a867da62a4ca88ab9c))
+* graphs in the transaction explorer ([932716b](https://github.com/Intervention128/badavis-v2/commit/932716b440c614893016f3a867da62a4ca88ab9c))
+* search transactions by counterparty and purpose ([932716b](https://github.com/Intervention128/badavis-v2/commit/932716b440c614893016f3a867da62a4ca88ab9c))
+* show "Untagged" first in the tag filter ([932716b](https://github.com/Intervention128/badavis-v2/commit/932716b440c614893016f3a867da62a4ca88ab9c))
+* tag rules that match purpose or counterparty ([932716b](https://github.com/Intervention128/badavis-v2/commit/932716b440c614893016f3a867da62a4ca88ab9c))
+
 ## [0.4.0](https://github.com/Intervention128/badavis-v2/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
