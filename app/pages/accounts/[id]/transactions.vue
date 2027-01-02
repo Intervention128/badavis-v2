@@ -41,11 +41,21 @@ function changeQuery(change: Record<string, string | string[] | undefined>) {
 
 const url = `/api/accounts/${props.data.account.id}/transactions`
 const query = computed(() => ({ month: allMonths.value ? undefined : month.value || undefined, tag: tags.value }))
+const toast = useToast()
 const search = ref('')
 const request = computed(() => filterRequest(query.value, search.value))
 const { data: firstPage, error, status, refresh } = await useApi<TransactionPage>(url, reactiveRequest(() => request.value))
 // The page loads the account again after an import or a change of tags.
 watch(() => props.data, () => refresh())
+
+const tagFormOpen = ref(false)
+/** Until it is saved, the form must stay open: the page would not learn about the new tag. */
+const savingTag = ref(false)
+async function tagCreated() {
+  tagFormOpen.value = false
+  toast.add({ title: 'Tag created', color: 'success' })
+  await props.refresh()
+}
 
 const morePages = shallowRef<TransactionPage[]>([])
 watch(firstPage, () => {
@@ -55,7 +65,6 @@ const transactions = computed(() => [firstPage.value, ...morePages.value].flatMa
 const hasMore = computed(() => (morePages.value.at(-1) ?? firstPage.value)?.hasMore)
 
 const loadingMore = ref(false)
-const toast = useToast()
 async function loadMore() {
   const list = firstPage.value
   loadingMore.value = true
@@ -99,6 +108,31 @@ async function loadMore() {
         >
           <template #start>
             <TransactionSearch v-model="search" />
+            <UModal
+              v-if="search"
+              v-model:open="tagFormOpen"
+              title="New tag"
+              :dismissible="false"
+              :close="!savingTag"
+              :ui="{ content: 'max-w-2xl' }"
+            >
+              <UButton
+                icon="i-lucide-tag"
+                color="neutral"
+                variant="ghost"
+                label="Create tag"
+                aria-label="Create a tag from this search"
+              />
+              <template #body>
+                <TagForm
+                  v-model:saving="savingTag"
+                  :account-id="data.account.id"
+                  :currency="data.account.currency"
+                  :search="search"
+                  @saved="tagCreated"
+                />
+              </template>
+            </UModal>
           </template>
           <div class="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2">
             <p

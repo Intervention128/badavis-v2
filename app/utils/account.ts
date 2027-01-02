@@ -6,4 +6,6 @@ export interface AccountView {
   data: AccountDetails
   /** Missing if the graphs could not be calculated */
   graphs?: GraphData
+  /** Loads both again, after a change of tags */
+  refresh: () => Promise<void>
 }

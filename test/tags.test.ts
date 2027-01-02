@@ -7,6 +7,7 @@ import { bankAccounts, tagRules, tags, transactions, transactionTags } from '../
 import { asPreview, importStatement } from '../server/import/store'
 import { previewRules } from '../server/tags/matching'
 import { createTag, deleteTag, listTags, parseRules, parseTag, reorderTags, tagsOfTransactions, updateTag } from '../server/tags/store'
+import { listTransactions } from '../server/transactions/list'
 import { addImport, app, as, createAccount, createUser, DENIED, NO_SUCH_REFERENCE, parse } from './helpers'
 
 let userId: string
@@ -63,6 +64,13 @@ describe('matching', () => {
     expect(await matches(contains('dinkelbäckerei', either))).toEqual([])
     expect(await matches(contains('bäckereiözbrot', either))).toEqual([])
     expect(await matches(contains('DE123400', either))).toEqual([])
+  })
+
+  it('finds the same as a search, so that a search can become a tag', async () => {
+    for (const search of ['tulpe', 'BLUMEN haus', '100%', 'zahldienst', 'DE123400', '.*']) {
+      const found = await run(tx => listTransactions(tx, accountId, { tags: [], search }))
+      expect(found.transactions.map(t => t.amount).sort((a, b) => b - a), search).toEqual(await matches(contains(search, 'purpose_or_counterparty')))
+    }
   })
 
   it('takes special characters literally in plain text', async () => {

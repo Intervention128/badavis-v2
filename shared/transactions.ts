@@ -1,5 +1,5 @@
 // Shared by the app and the server.
-import type { TagLabel } from './tags'
+import { MAX_TAG_PATTERN, type TagLabel } from './tags'
 
 /** What a list shows of a transaction. The amount is in integer cents. */
 export interface TransactionSummary {
@@ -15,8 +15,8 @@ export interface TransactionSummary {
 /** Takes the place of a tag's id when filtering: transactions without any tag */
 export const UNTAGGED = 'untagged'
 
-/** Longest text to search for */
-export const MAX_SEARCH = 200
+/** Longest text to search for. Every search can become the rule of a tag. */
+export const MAX_SEARCH = MAX_TAG_PATTERN
 
 /** One part of a list of transactions, newest first */
 export interface TransactionPage {

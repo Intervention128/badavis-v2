@@ -12,7 +12,6 @@ useHead({ title: () => data.value?.account.name ?? 'Bank account' })
 const toast = useToast()
 const importOpen = ref(false)
 const importing = ref(false)
-const tagsOpen = ref(false)
 const savingTags = ref(false)
 
 const base = `/accounts/${accountId}`
@@ -29,7 +28,7 @@ defineShortcuts({
   meta_k: {
     usingInput: true,
     handler: async () => {
-      if (importOpen.value || tagsOpen.value || !data.value) return
+      if (!data.value || document.querySelector('[role="dialog"]')) return
       wantsSearch.value = true
       const path = `${base}/transactions`
       if (route.path !== path) await navigateTo({ path, query: route.query })
@@ -68,7 +67,6 @@ async function imported(result: ImportResult) {
         </div>
         <div class="flex shrink-0 gap-2">
           <USlideover
-            v-model:open="tagsOpen"
             title="Tags"
             side="right"
             :dismissible="!savingTags"
@@ -125,6 +123,7 @@ async function imported(result: ImportResult) {
       <NuxtPage
         :data="data"
         :graphs="graphs"
+        :refresh="refresh"
       />
     </template>
   </div>
