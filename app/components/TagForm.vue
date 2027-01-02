@@ -128,7 +128,7 @@ async function save() {
           v-model="rule.field"
           :items="fieldItems"
           aria-label="Field"
-          class="w-36"
+          class="w-56"
         />
         <UInput
           v-model="rule.pattern"
