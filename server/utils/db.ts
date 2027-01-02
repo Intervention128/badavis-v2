@@ -18,10 +18,11 @@ export function useDb(): Db {
 }
 
 /**
- * Runs `fn` in one transaction as the signed-in user; GET requests can only read. Answers 401 if
+ * Runs `fn` in one transaction as the signed-in user. Requests that change nothing are `readOnly`,
+ * which GET always is. Answers 401 if
  * nobody is signed in, and passes the message of a UserError on to the user.
  */
-export async function useUserTx<T>(event: RequestEvent, fn: (tx: Tx) => Promise<T>): Promise<T> {
+export async function useUserTx<T>(event: RequestEvent, fn: (tx: Tx) => Promise<T>, { readOnly = event.req.method === 'GET' } = {}): Promise<T> {
   const { user } = await requireUserSession(event)
-  return withUserErrors(() => withUser(useDb(), user.id, fn, { readOnly: event.req.method === 'GET' }))
+  return withUserErrors(() => withUser(useDb(), user.id, fn, { readOnly }))
 }

@@ -418,6 +418,11 @@ describe('import', () => {
     expect(await sums('?month=2031-08&tag=untagged')).toEqual({ month: '2031-08', groups: [{ period: '2031-08-01', tagId: null, amount: -500, count: 1 }], tags: [] })
     expect((await sums('')).groups).toHaveLength(2)
     expect((await browser.fetch(`/api/accounts/${id}/sums?month=july`)).status).toBe(422)
+    // A search is sent in the body, so that it is not logged as part of the address.
+    const search = async (path: string, body: unknown) => (await browser.send('POST', `/api/accounts/${id}/${path}`, body)).json()
+    expect(await search('transactions?month=2031-08', { search: 'testladen' })).toMatchObject({ count: 1, inOtherMonths: 2 })
+    expect((await search('sums', { search: 'nothing like it' })).groups).toEqual([])
+    expect((await browser.send('POST', `/api/accounts/${id}/transactions`, { search: 1 })).status).toBe(422)
     const { months } = await (await browser.fetch(`/api/accounts/${id}/months`)).json()
     expect(months).toMatchObject([{ month: '2031-07', closingBalance: 7000 }, { month: '2031-08', closingBalance: 6500 }])
   })

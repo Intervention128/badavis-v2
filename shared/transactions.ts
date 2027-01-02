@@ -15,10 +15,15 @@ export interface TransactionSummary {
 /** Takes the place of a tag's id when filtering: transactions without any tag */
 export const UNTAGGED = 'untagged'
 
+/** Longest text to search for */
+export const MAX_SEARCH = 200
+
 /** One part of a list of transactions, newest first */
 export interface TransactionPage {
   /** How many transactions the filter finds in total */
   count: number
   transactions: (TransactionSummary & { tags: TagLabel[] })[]
   hasMore: boolean
+  /** How many more the search finds outside of the selected month. Only if there are both. */
+  inOtherMonths?: number
 }

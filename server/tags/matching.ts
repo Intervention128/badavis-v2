@@ -26,6 +26,9 @@ const FIELD_COLUMNS: Record<TagField, AnyPgColumn> = {
 /** Plain text ignores case and spaces: banks break words in the middle ("Blu menhaus"). */
 const normalized = (text: SQL) => sql`lower(regexp_replace(${text}, '\\s', '', 'g'))`
 
+/** SQL condition: a text contains another one, by the same rules as for tags that are not a regular expression. */
+export const containsPlain = (text: SQL, wanted: string) => sql`position(${normalized(sql`${wanted}::text`)} in ${normalized(text)}) > 0`
+
 /** The field that a rule `r` looks at */
 function fieldOfRule(columnOf: (field: TagField, column: AnyPgColumn) => SQL): SQL {
   const cases = Object.entries(FIELD_COLUMNS).map(([field, column]) =>
