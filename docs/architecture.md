@@ -13,6 +13,18 @@ If a decision changes, the ADR says so: The most recent decision is stated as ab
 
 ## 1. Contents
 
+| ADR | Summary |
+| -------- | ------ |
+| [ADR-000](#30-adr-000-base-architecture) | The basic technical decisions made, deciding which technologies are used. |
+| [ADR-001](#31-adr-001-no-owned-identities) | The app does not store its own identities. |
+| [ADR-002](#32-adr-002-multitenancy) | The app uses multitenancy and defines what exactly a tenant is. |
+| [ADR-003](#33-adr-003-getting-data) | How transaction  data is fetched from where. |
+| [ADR-004](#34-adr-004-storing-money-amounts) | How money amounts are imported and stored. |
+| [ADR-005](#35-adr-005-used-packages) | Which npm-packages are used for extra functionality and why. |
+| [ADR-006](#36-adr-006-tagging-transactions) | How transaction tags work. |
+| [ADR-007](#37-adr-007-bond-james-bond-actually-its-about-graphs) | Major decisions on how the graphs look. |
+| [ADR-008](#38-adr-008-search-and-filters) | How search queries and filters are handled. |
+
 ## 2. Requirements
 The following lists the basis of decision making for all ADRs.
 
@@ -216,3 +228,27 @@ As stand-in for whatever IDP is used in production, the dev environment ships it
 **Consequences**:
 - Down the line, more options to bucket transactions into days and months could be added.
 - In the MVP charts, a refund cannot be differentiated from spending, if the two match the same tag.
+### 3.8 ADR-008: Search and Filters
+**Status**: Decided
+
+**Context**: Weighing [2.1](#21-security--privacy) against [2.3](#23-ease-of-use) is needed when filtering and searching for transactions, as the corresponding requests might give away sensitive data (search queries).
+
+**Considerations**:
+- What generally goes in the URL in the transaction explorer
+- If filters and search queries should exist in the URL
+- How requests can handle sensitive data
+- Extra items to watch out for
+- How search matches transactions
+
+**Decisions & Reasons**
+| Decision | Reason |
+| -------- | ------ |
+| The transaction explorer URL stores the year, month/all months, tag filters, and if the list or graph mode is selected. | Pursuant to [2.3](#23-ease-of-use), the URL should store as much as possible, as it makes sharing state with other users easier and state survives reloads. |
+| Tag filters are stored in the URL by UUID/"untagged", but search queries aren't. | Tag ids don't give away any sensitive data and are therefore fine to store in the url. Search queries might do though, so the convenience of surviving reloads is compromised for privacy. |
+| Search queries are handled via read-only POST requests instead of GET. | This allows the query to "hide" in the request body instead of being visible in the URL. |
+| Spell check is turned off for the search bar. | Some browsers use external services for spell checking, which would expose the search query to the internet. |
+| Search queries match transactions by both purpose and counterparty and ignore casing and spaces. | Matching both fields makes the search easier to use ([2.3](#23-ease-of-use)). Ignoring casing and spaces is chosen for consistency with [ADR-006](#36-adr-006-tagging-transactions). |
+
+**Consequences**:
+- Tag filters survive reloads, but search queries do not.
+- Search queries never make it to browser history and most proxies won't log them.
