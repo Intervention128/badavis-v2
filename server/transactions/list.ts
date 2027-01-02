@@ -1,11 +1,13 @@
-// The transactions of a bank account, filtered and page by page.
+// The transactions of a bank account, filtered: page by page, or added up for a graph.
 import { and, count, eq, exists, inArray, notExists, or, sql, type SQL } from 'drizzle-orm'
+import type { TransactionSums } from '../../shared/graphs'
 import { UNTAGGED, type TransactionPage } from '../../shared/transactions'
 import type { Tx } from '../db/rls'
 import { transactions, transactionTags } from '../db/schema'
 import { NEWEST_FIRST, SUMMARY_COLUMNS } from '../db/transactions'
 import { UserError } from '../errors'
-import { tagsOfTransactions } from '../tags/store'
+import { sumByTag } from '../graphs/groups'
+import { listTagLabels, tagsOfTransactions } from '../tags/store'
 
 const PAGE_SIZE = 50
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -36,12 +38,7 @@ export function parseFilter(query: Record<string, unknown>): TransactionFilter {
 }
 
 export async function listTransactions(tx: Tx, accountId: string, { month, tags, after }: TransactionFilter): Promise<TransactionPage> {
-  const firstDay = `${month}-01`
-  const filter = and(
-    eq(transactions.accountId, accountId),
-    month ? sql`${transactions.bookingDate} >= ${firstDay}::date and ${transactions.bookingDate} < ${firstDay}::date + interval '1 month'` : undefined,
-    tags.length > 0 ? hasAnyTag(tx, tags) : undefined,
-  )
+  const filter = matches(tx, accountId, { month, tags })
   // Continues by position instead of by number, so that nothing is skipped or repeated if an
   // import adds transactions in the meantime. The order is that of NEWEST_FIRST.
   const position = after === undefined
@@ -59,6 +56,25 @@ export async function listTransactions(tx: Tx, accountId: string, { month, tags,
     transactions: page.map(t => ({ ...t, tags: tagsOf.get(t.id) ?? [] })),
     hasMore: rows.length > PAGE_SIZE,
   }
+}
+
+/** Per day of the month, or per month if the filter has none. */
+export async function sumTransactions(tx: Tx, accountId: string, { month, tags }: TransactionFilter): Promise<TransactionSums> {
+  return {
+    month: month ?? null,
+    groups: await sumByTag(tx, month ? 'day' : 'month', matches(tx, accountId, { month, tags })),
+    tags: await listTagLabels(tx, accountId),
+  }
+}
+
+/** The list and the graph share this, so that they always show the same transactions. */
+function matches(tx: Tx, accountId: string, { month, tags }: Pick<TransactionFilter, 'month' | 'tags'>): SQL | undefined {
+  const firstDay = `${month}-01`
+  return and(
+    eq(transactions.accountId, accountId),
+    month ? sql`${transactions.bookingDate} >= ${firstDay}::date and ${transactions.bookingDate} < ${firstDay}::date + interval '1 month'` : undefined,
+    tags.length > 0 ? hasAnyTag(tx, tags) : undefined,
+  )
 }
 
 function hasAnyTag(tx: Tx, tags: string[]): SQL | undefined {
