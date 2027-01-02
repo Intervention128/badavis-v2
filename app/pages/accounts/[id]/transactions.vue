@@ -25,9 +25,10 @@ function openMonth(value: string) {
   changeQuery({ year, month, all: undefined })
 }
 
+/** "Untagged" comes first: it is needed most often, to find what still lacks a tag. */
 const tagItems = computed(() => [
-  ...props.graphs?.tags ?? [],
   { id: UNTAGGED, name: 'Untagged', color: CHART_COLORS.neutralBar },
+  ...props.graphs?.tags ?? [],
 ])
 /** ?tag=<id>&tag=untagged, without tags that were deleted in the meantime */
 const tags = computed({
