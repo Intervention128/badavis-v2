@@ -2,7 +2,7 @@
 // database and a small identity provider of its own.
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { globSync } from 'node:fs'
-import { createServer, type AddressInfo } from 'node:net'
+import { connect, createServer, type AddressInfo } from 'node:net'
 import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { sql } from 'drizzle-orm'
@@ -425,6 +425,20 @@ describe('import', () => {
     expect((await browser.send('POST', `/api/accounts/${id}/transactions`, { search: 1 })).status).toBe(422)
     const { months } = await (await browser.fetch(`/api/accounts/${id}/months`)).json()
     expect(months).toMatchObject([{ month: '2031-07', closingBalance: 7000 }, { month: '2031-08', closingBalance: 6500 }])
+  })
+
+  it('does not log an error if the browser cancels a search', async () => {
+    const browser = await signedIn('cancelling')
+    const id = await createAccount(browser)
+    log = ''
+    const cookie = [...browser.cookies].map(([name, value]) => `${name}=${value}`).join('; ')
+    // Announces more than it sends, then hangs up, like a browser when the next search is typed.
+    const socket = connect(Number(new URL(origin).port), 'localhost')
+    socket.write(`POST /api/accounts/${id}/transactions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 50\r\nCookie: ${cookie}\r\n\r\n{"sea`)
+    await new Promise(resolve => setTimeout(resolve, 300))
+    socket.destroy()
+    await new Promise(resolve => setTimeout(resolve, 300))
+    expect(log).toBe('')
   })
 
   it('explains what is wrong with an upload', async () => {
