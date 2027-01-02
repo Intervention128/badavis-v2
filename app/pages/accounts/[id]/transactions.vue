@@ -13,6 +13,16 @@ const allMonths = computed({
   get: () => route.query.all !== undefined,
   set: value => changeQuery({ all: value ? '1' : undefined }),
 })
+/** ?view=graph. Without any month, there is nothing to draw. */
+const showGraph = computed(() => route.query.view === 'graph' && month.value !== '')
+const views = [
+  { label: 'List', icon: 'i-lucide-list', query: undefined },
+  { label: 'Graph', icon: 'i-lucide-chart-column-stacked', query: 'graph' },
+]
+function openMonth(value: string) {
+  const [year, month] = value.split('-')
+  changeQuery({ year, month, all: undefined })
+}
 
 const tagItems = computed(() => [
   ...props.graphs?.tags ?? [],
@@ -64,8 +74,13 @@ async function loadMore() {
   <UCard>
     <template #header>
       <div class="space-y-4">
+        <YearPicker
+          v-if="allMonths && showGraph"
+          v-model="month"
+          :months="months.map(m => m.month)"
+        />
         <h2
-          v-if="allMonths || !month"
+          v-else-if="allMonths || !month"
           class="py-1.5 text-center text-lg font-semibold"
         >
           All months
@@ -79,9 +94,9 @@ async function loadMore() {
           v-model="tags"
           :tags="tagItems"
         >
-          <div class="ml-auto flex items-center gap-6">
+          <div class="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2">
             <p
-              v-if="firstPage"
+              v-if="firstPage && !showGraph"
               class="text-sm text-muted"
               aria-live="polite"
             >
@@ -92,13 +107,38 @@ async function loadMore() {
               v-model="allMonths"
               label="All months"
             />
+            <UFieldGroup
+              v-if="month"
+              role="group"
+              aria-label="Show as"
+              size="sm"
+            >
+              <UButton
+                v-for="view in views"
+                :key="view.label"
+                color="neutral"
+                :variant="showGraph === (view.query === 'graph') ? 'subtle' : 'outline'"
+                :icon="view.icon"
+                :label="view.label"
+                :aria-pressed="showGraph === (view.query === 'graph')"
+                @click="changeQuery({ view: view.query })"
+              />
+            </UFieldGroup>
           </div>
         </TagFilter>
       </div>
     </template>
 
+    <TransactionGraph
+      v-if="showGraph && graphs"
+      :account="data"
+      :graphs="graphs"
+      :filter="query"
+      :year="month.slice(0, 4)"
+      @select-month="openMonth"
+    />
     <ErrorAlert
-      v-if="error"
+      v-else-if="error"
       :message="serverMessage(error)"
     />
     <UEmpty

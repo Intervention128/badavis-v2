@@ -12,3 +12,9 @@ export function moveYear({ first, selected, count }: { first: number, selected: 
     selected: Math.max(0, Math.min(selected + step, count - 1)),
   }
 }
+
+/** The same month one year earlier or later, or the closest one there is. `months`: without holes. */
+export function sameMonthInYear(months: string[], month: string, by: -1 | 1): string {
+  const index = months.indexOf(month) + by * 12
+  return months[Math.max(0, Math.min(index, months.length - 1))]!
+}
