@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { FilterRequest } from '~/utils/filter'
 import type { GraphData, TransactionSums } from '#shared/graphs'
 import type { AccountDetails } from '#shared/account'
 
@@ -7,12 +8,12 @@ const props = defineProps<{
   account: AccountDetails
   graphs: GraphData
   /** The same filter as for the list; without a month, `year` is shown */
-  filter: { month?: string, tag: string[] }
+  filter: FilterRequest
   year: string
 }>()
 defineEmits<{ selectMonth: [month: string] }>()
 
-const { data: sums, error, status, refresh } = useApi<TransactionSums>(`/api/accounts/${props.account.account.id}/sums`, { query: () => props.filter })
+const { data: sums, error, status, refresh } = useApi<TransactionSums>(`/api/accounts/${props.account.account.id}/sums`, reactiveRequest(() => props.filter))
 // The page loads the account again after an import or a change of tags.
 watch(() => props.account, () => refresh())
 

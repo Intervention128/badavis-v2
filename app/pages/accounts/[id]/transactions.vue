@@ -2,7 +2,8 @@
 import { UNTAGGED, type TransactionPage } from '#shared/transactions'
 import type { AccountView } from '~/utils/account'
 
-// All transactions of a bank account, by month and tag. The filter is part of the URL.
+// All transactions of a bank account, by month, tag and search. The filter is part of the URL,
+// except for the search term: it would stay in the browser's history.
 const props = defineProps<AccountView>()
 const route = useRoute()
 
@@ -40,7 +41,9 @@ function changeQuery(change: Record<string, string | string[] | undefined>) {
 
 const url = `/api/accounts/${props.data.account.id}/transactions`
 const query = computed(() => ({ month: allMonths.value ? undefined : month.value || undefined, tag: tags.value }))
-const { data: firstPage, error, status, refresh } = await useApi<TransactionPage>(url, { query })
+const search = ref('')
+const request = computed(() => filterRequest(query.value, search.value))
+const { data: firstPage, error, status, refresh } = await useApi<TransactionPage>(url, reactiveRequest(() => request.value))
 // The page loads the account again after an import or a change of tags.
 watch(() => props.data, () => refresh())
 
@@ -57,7 +60,7 @@ async function loadMore() {
   const list = firstPage.value
   loadingMore.value = true
   try {
-    const page = await api<TransactionPage>(url, { query: { ...query.value, after: transactions.value.at(-1)!.id } })
+    const page = await api<TransactionPage>(url, { ...request.value, query: { ...query.value, after: transactions.value.at(-1)!.id } })
     // The filter may have changed in the meantime.
     if (firstPage.value === list) morePages.value = [...morePages.value, page]
   }
@@ -94,6 +97,9 @@ async function loadMore() {
           v-model="tags"
           :tags="tagItems"
         >
+          <template #start>
+            <TransactionSearch v-model="search" />
+          </template>
           <div class="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2">
             <p
               v-if="firstPage && !showGraph"
@@ -133,7 +139,7 @@ async function loadMore() {
       v-if="showGraph && graphs"
       :account="data"
       :graphs="graphs"
-      :filter="query"
+      :filter="request"
       :year="month.slice(0, 4)"
       @select-month="openMonth"
     />
@@ -166,5 +172,18 @@ async function loadMore() {
         @click="loadMore"
       />
     </div>
+    <!-- Also if nothing was found, where it helps most -->
+    <p
+      v-if="firstPage?.inOtherMonths"
+      class="mt-4 text-center text-sm"
+    >
+      <UButton
+        color="primary"
+        variant="link"
+        icon="i-lucide-calendar-search"
+        :label="`${firstPage.inOtherMonths} more in all months`"
+        @click="allMonths = true"
+      />
+    </p>
   </UCard>
 </template>

@@ -12,6 +12,7 @@ useHead({ title: () => data.value?.account.name ?? 'Bank account' })
 const toast = useToast()
 const importOpen = ref(false)
 const importing = ref(false)
+const tagsOpen = ref(false)
 const savingTags = ref(false)
 
 const base = `/accounts/${accountId}`
@@ -21,6 +22,20 @@ const views = computed(() => [
   { label: 'Transactions', icon: 'i-lucide-list', path: `${base}/transactions` },
   { label: 'Metadata', icon: 'i-lucide-database', path: `${base}/metadata` },
 ].map(({ path, ...view }) => ({ ...view, to: { path, query: route.query }, active: route.path === path })))
+
+// The search is part of the transaction explorer. Dialogs keep the focus, and may hold unsaved input.
+const wantsSearch = useSearchFocus()
+defineShortcuts({
+  meta_k: {
+    usingInput: true,
+    handler: async () => {
+      if (importOpen.value || tagsOpen.value || !data.value) return
+      wantsSearch.value = true
+      const path = `${base}/transactions`
+      if (route.path !== path) await navigateTo({ path, query: route.query })
+    },
+  },
+})
 
 /** After an import or a change of tags */
 async function refresh() {
@@ -53,6 +68,7 @@ async function imported(result: ImportResult) {
         </div>
         <div class="flex shrink-0 gap-2">
           <USlideover
+            v-model:open="tagsOpen"
             title="Tags"
             side="right"
             :dismissible="!savingTags"
